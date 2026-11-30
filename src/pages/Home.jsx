@@ -18,6 +18,7 @@ const Home = () => {
     endDate: "",
     budget: "",
   });
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const handleCreateTrip = () => {
     navigate("/trip-summary");
@@ -25,29 +26,24 @@ const Home = () => {
 
   const handleInputChange = (event) => {
     const { name, value } = event.target;
-
-    console.log(name, value);
     setTripFormData((prevData) => ({
       ...prevData,
       [name]: value,
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const { destination, startDate, endDate, budget, noOfAdult, noOfChild } =
       tripFormData;
 
-    // Store all validation errors here
     const newErrors = {};
 
-    // Destination validation
     if (!destination.trim()) {
       newErrors.destination = "Enter your destination";
     }
 
-    // Start date validation
     if (!startDate) {
       newErrors.startDate = "Enter start date";
     } else {
@@ -61,14 +57,20 @@ const Home = () => {
       }
     }
 
-    // End date validation
     if (!endDate) {
       newErrors.endDate = "Enter end date";
     } else if (startDate && endDate <= startDate) {
       newErrors.endDate = "End date must be after start date";
     }
 
-    // Budget validation
+    if (Number(noOfAdult) < 1) {
+      newErrors.noOfAdult = "At least one adult is required";
+    }
+
+    if (Number(noOfChild) < 0) {
+      newErrors.noOfChild = "Enter a valid child count";
+    }
+
     if (
       budget === "" ||
       Number(budget) <= 0 ||
@@ -77,29 +79,68 @@ const Home = () => {
       newErrors.budget = "Please enter a valid budget";
     }
 
-    // // Adult validation
-    // if (noOfAdult < 1 || !Number.isInteger(noOfAdult)) {
-    //   newErrors.noOfAdult = "At least one adult is required";
-    // }
-
-    // // Child validation
-    // if (noOfChild < 0 || !Number.isInteger(noOfChild)) {
-    //   newErrors.noOfChild = "Please enter a valid child count";
-    // }
-
-    // Update all errors together
     setErrors(newErrors);
 
-    console.log(newErrors);
-    // Stop submission if validation fails
     if (Object.keys(newErrors).length > 0) {
       return;
     }
 
-    // All validations passed
-    console.log("Trip Form Data:", tripFormData);
+    try {
+      setIsGenerating(true);
 
-    navigate("/trip-summary");
+      const response = await fetch("/api/generate-itinerary", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...tripFormData,
+          noOfAdult: Number(noOfAdult),
+          noOfChild: Number(noOfChild),
+          budget: Number(budget),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to generate itinerary");
+      }
+
+      // const tripData = {
+      //   tripData: {
+      //     ...tripFormData,
+      //     noOfAdult: Number(noOfAdult),
+      //     noOfChild: Number(noOfChild),
+      //     budget: Number(budget),
+      //   },
+      // };
+      // const tripItineraryData = {
+      //   itinerary: data.itinerary,
+      // };
+
+      const tripData = {
+        ...tripFormData,
+        noOfAdult: Number(noOfAdult),
+        noOfChild: Number(noOfChild),
+        budget: Number(budget),
+      };
+      const tripItineraryData = data.itinerary;
+
+      // Save generated trip locally
+      localStorage.setItem("tripData", JSON.stringify(tripData));
+      localStorage.setItem(
+        "tripItineraryData",
+        JSON.stringify(tripItineraryData),
+      );
+
+      navigate("/trip-summary");
+    } catch (error) {
+      console.error("Trip Generation Error:", error);
+      alert(error.message || "Something went wrong!");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -305,9 +346,10 @@ const Home = () => {
             </div>
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-lg bg-violet-600 text-white font-semibold border border-violet-600 cursor-pointer"
+              disabled={isGenerating}
+              className="w-full py-3 px-4 rounded-lg bg-violet-600 text-white font-semibold border border-violet-600 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Create My Trip
+              {isGenerating ? "Generating Your Trip..." : "Create My Trip"}
             </button>
           </div>
         </form>

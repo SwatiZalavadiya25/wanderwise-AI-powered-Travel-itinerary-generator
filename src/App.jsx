@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import TripSummary from "./pages/TripSummary";
 import DayDetailsView from "./pages/DayDetailsView";
 import PackagingList from "./pages/PackingList";
+import AITest from "./components/AITest";
 
 function App() {
   return (
@@ -12,7 +13,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/trip-summary" element={<TripSummary />} />
-        <Route path="/day-details" element={<DayDetailsView />} />
+        <Route path="/itinerary/day/:dayNumber" element={<DayDetailsView />} />
         <Route path="/packing-list" element={<PackagingList />} />
       </Routes>
     </BrowserRouter>

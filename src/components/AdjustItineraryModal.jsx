@@ -69,8 +69,9 @@ const sampleSuggestions = [
   },
 ];
 
-function AdjustItineraryModal({ onClose, onApply }) {
+function AdjustItineraryModal({ existingItinerary, onClose, onApply }) {
   const [selectedStyle, setSelectedStyle] = useState("relaxed");
+  const [newItineraryPlan, setNewItineraryPlan] = useState(null);
   const [customInstruction, setCustomInstruction] = useState("");
   const [step, setStep] = useState("preferences");
   const [loading, setLoading] = useState(false);
@@ -93,8 +94,28 @@ function AdjustItineraryModal({ onClose, onApply }) {
   // Temporary mock AI generation
   const handleGeneratePlan = async () => {
     setLoading(true);
+    const response = await fetch("/api/regenerate-itinerary", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        existingItinerary: existingItinerary,
+        travelPreference: selectedPreference,
+      }),
+    });
 
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const result = await response.json();
+
+    if (result.success) {
+      setNewItineraryPlan(result.itinerary);
+    }
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to regenerate itinerary");
+    }
+
+    console.log("New itinerary:", result.itinerary);
 
     setLoading(false);
     setStep("results");
@@ -102,13 +123,7 @@ function AdjustItineraryModal({ onClose, onApply }) {
 
   // Apply suggested plan
   const handleApplyPlan = () => {
-    const updatedPlan = {
-      preference: selectedStyle,
-      instruction: customInstruction,
-      suggestions: sampleSuggestions,
-    };
-
-    onApply?.(updatedPlan);
+    onApply?.(newItineraryPlan);
     onClose();
   };
 
@@ -309,9 +324,9 @@ function AdjustItineraryModal({ onClose, onApply }) {
             {/* Suggestions */}
 
             <div className="space-y-3">
-              {sampleSuggestions.map((item, index) => (
+              {newItineraryPlan?.days?.map((plan, index) => (
                 <div
-                  key={item.day}
+                  key={plan.dayNumber}
                   className="flex items-start gap-3 rounded-xl border border-slate-100 p-4"
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-sm font-semibold text-violet-600">
@@ -321,16 +336,12 @@ function AdjustItineraryModal({ onClose, onApply }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-sm text-slate-800">
-                        {item.day} – {item.location}
+                        Day {plan.dayNumber} – {plan.title}
                       </strong>
-
-                      <span className="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-700">
-                        {item.change}
-                      </span>
                     </div>
 
                     <p className="mt-2 text-xs leading-5 text-slate-500">
-                      {item.description}
+                      {plan.overview}
                     </p>
                   </div>
                 </div>
