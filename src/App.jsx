@@ -5,10 +5,12 @@ import TripSummary from "./pages/TripSummary";
 import DayDetailsView from "./pages/DayDetailsView";
 import PackagingList from "./pages/PackingList";
 import AITest from "./components/AITest";
+import { Toaster } from "sonner";
 
 function App() {
   return (
     <BrowserRouter>
+      <Toaster position="top-right" richColors />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />

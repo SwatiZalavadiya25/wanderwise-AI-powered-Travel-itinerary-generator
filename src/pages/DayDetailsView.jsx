@@ -9,12 +9,14 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import CustomizeDayPlanModal from "../components/CustomizeDayPlanModal";
 import AskAiPanel from "../components/AskAIPanel";
+import { toast } from "sonner";
 
 const DayDetailsView = () => {
   const navigate = useNavigate();
   const { dayNumber } = useParams();
 
-  const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+  const [isCustomizeModalOpen, setIsCustomiseModalOpen] = useState(false);
+  const [activities, setActivities] = useState([]);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [itineraryData, setItineraryData] = useState(() => {
     return JSON.parse(localStorage.getItem("tripItineraryData"));
@@ -24,6 +26,33 @@ const DayDetailsView = () => {
   const selectedDay = itineraryData.days.find(
     (d) => Number(d.dayNumber) === Number(dayNumber),
   );
+
+  const selectedDayIndex = itineraryData.days.findIndex(
+    (d) => Number(d.dayNumber) === Number(dayNumber),
+  );
+
+  const handleSaveChanges = (updatedActivities) => {
+    setItineraryData((prev) => {
+      const updatedItinerary = {
+        ...prev,
+        days: prev.days.map((day) =>
+          day.dayNumber === Number(dayNumber)
+            ? { ...day, activities: updatedActivities }
+            : day,
+        ),
+      };
+
+      localStorage.setItem(
+        "tripItineraryData",
+        JSON.stringify(updatedItinerary),
+      );
+
+      return updatedItinerary;
+    });
+
+    setIsCustomiseModalOpen(false);
+    toast.success("Day plan Updated");
+  };
 
   if (!itineraryData) {
     return (
@@ -110,23 +139,26 @@ const DayDetailsView = () => {
           <div className="flex flex-row gap-4 mt-4">
             <button
               className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-5 py-3 text-sm font-semibold text-green-600 transition hover:bg-slate-50"
-              onClick={() => setIsCustomizeOpen(true)}
+              onClick={() => setIsCustomiseModalOpen(true)}
             >
               <SlidersHorizontal size={18} />
-              <span>Customize Day Plan</span>
-            </button>
-            <button className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-slate-50">
-              <Trash2 size={18} />
-              <span>Remove</span>
+              <span>Customize day plan</span>
             </button>
           </div>
         </div>
       </div>
 
+      {/* <CustomizeDayPlanModal
+        activities={selectedDay.activities}
+        isOpen={isCustomizeModalOpen}
+        onClose={() => setIsCustomiseModalOpen(false)}
+      /> */}
+
       <CustomizeDayPlanModal
         activities={selectedDay.activities}
-        isOpen={isCustomizeOpen}
-        onClose={() => setIsCustomizeOpen(false)}
+        isOpen={isCustomizeModalOpen}
+        onClose={() => setIsCustomiseModalOpen(false)}
+        onSave={handleSaveChanges}
       />
 
       <AskAiPanel />

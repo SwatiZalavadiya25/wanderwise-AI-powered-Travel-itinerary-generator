@@ -97,7 +97,7 @@ const TripSummary = () => {
             <div
               key={dayNumber}
               onClick={() => handleNavigateToDayDetails(dayNumber)}
-              className="group flex flex-col sm:flex-row items-stretch bg-white rounded-xl border border-gray-300 overflow-hidden shadow-sm hover:shadow-md transition duration-200 cursor-pointer sm:h-40"
+              className="group flex flex-col sm:flex-row items-stretch bg-white rounded-xl border border-gray-300 overflow-hidden shadow-sm hover:shadow-md transition duration-200 cursor-pointer sm:h-30"
             >
               {/* <div className="w-full sm:w-56 h-48 sm:h-full shrink-0 relative overflow-hidden bg-gray-100">
                 <img

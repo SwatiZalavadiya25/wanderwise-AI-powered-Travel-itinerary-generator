@@ -1,31 +1,71 @@
-import {
-  X,
-  MapPin,
-  Coffee,
-  Utensils,
-  Clock,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
-import { useState } from "react";
+import { Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
-export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
+export default function CustomizeDayPlanModal({
+  activities = [],
+  isOpen,
+  onClose,
+  onSave,
+}) {
   const [expandedId, setExpandedId] = useState(null);
-  const [recommendations, setRecommendations] = useState([]);
+  const [updatedActivities, setUpdatedActivities] = useState([]);
+
+  // Initialize modal draft whenever it opens or activities change
+  useEffect(() => {
+    if (isOpen) {
+      setUpdatedActivities(activities ?? []);
+      setExpandedId(null);
+    }
+  }, [activities, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleRecommndationSelection = (selectedIndex) => {
-    console.log("selectedIndex", selectedIndex);
-    setRecommendations((prev) =>
-      prev.map((item, index) => ({
-        ...item,
-        isSelected: index === selectedIndex,
-      })),
+  // Select one recommendation for the clicked activity only
+  const handleRecommendationSelection = (
+    activityIndex,
+    recommendationIndex,
+  ) => {
+    setUpdatedActivities((prev) =>
+      prev.map((activity, index) => {
+        if (index !== activityIndex) return activity;
+
+        const selectedRecommendation =
+          activity.recommendations[recommendationIndex];
+
+        return {
+          ...activity,
+
+          // Replace existing activity details
+          placeName: selectedRecommendation.placeName,
+          description: selectedRecommendation.description,
+          image: selectedRecommendation.image,
+
+          // Preserve recommendations and update selection
+          recommendations: activity.recommendations.map(
+            (recommendation, recIndex) => ({
+              ...recommendation,
+              isSelected: recIndex === recommendationIndex,
+            }),
+          ),
+        };
+      }),
     );
   };
 
-  console.log("recomd", recommendations);
+  const handleRemoveActivity = (activityIndex) => {
+    setUpdatedActivities((prev) =>
+      prev.filter((_, index) => index !== activityIndex),
+    );
+    toast.success("Activity removed successfully");
+  };
+
+  // Save updated activities to parent
+  const handleSaveChanges = () => {
+    onSave?.(updatedActivities);
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       {/* Modal */}
@@ -36,6 +76,7 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
             <h2 className="text-xl font-semibold text-gray-900">
               Customize Day Plan
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Make changes to your Munnar day schedule.
             </p>
@@ -54,6 +95,7 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
           {/* Schedule Heading */}
           <div>
             <h3 className="font-semibold text-gray-800">Your daily schedule</h3>
+
             <p className="mt-1 text-sm text-gray-500">
               Change places, meal stops or breaks as you prefer.
             </p>
@@ -61,89 +103,95 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
 
           {/* Schedule Items */}
           <div className="space-y-3">
-            {activities.map((plan, index) => {
-              // const Icon = plan.icon;
+            {updatedActivities.map((plan, activityIndex) => {
+              const isExpanded = expandedId === activityIndex;
 
               return (
-                <>
-                  <div className="flex flex-col rounded-xl border border-gray-200 ">
-                    <div
-                      key={plan.category}
-                      className="flex flex-col gap-3   p-3 sm:flex-row sm:items-center"
-                    >
-                      <img
-                        src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=300"
-                        alt="modal image"
-                        className="h-20 w-full rounded-lg object-cover sm:w-24"
-                      />
+                <div
+                  key={activityIndex}
+                  className="flex flex-col rounded-xl border border-gray-200"
+                >
+                  {/* Activity Details */}
+                  <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+                    <img
+                      src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=300"
+                      alt="modal image"
+                      className="h-20 w-full rounded-lg object-cover sm:w-24"
+                    />
 
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-medium text-violet-700">
-                            {plan.time}
-                          </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-violet-700">
+                          {plan.time}
+                        </span>
 
-                          <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-                            {plan.category}
-                          </span>
-                        </div>
-
-                        <h4 className="font-semibold text-gray-900">
-                          {plan.placeName}
-                        </h4>
-
-                        <p className="mt-1 text-sm text-gray-500">
-                          {plan.description}
-                        </p>
-                        {/* 
-                        <div className="mt-2 flex items-center gap-1 text-xs text-gray-500">
-                          <Clock size={13} />
-                          {item.duration}
-                        </div> */}
+                        <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
+                          {plan.category}
+                        </span>
                       </div>
 
-                      <button
-                        onClick={() =>
-                          setExpandedId(expandedId === plan.id ? null : plan.id)
-                        }
-                        className="rounded-lg border border-violet-200 px-4 py-2 text-sm text-violet-700 hover:bg-violet-50"
-                      >
-                        {expandedId === plan.id ? "Close" : "Change"}
-                      </button>
+                      <h4 className="font-semibold text-gray-900">
+                        {plan.placeName}
+                      </h4>
+
+                      <p className="mt-1 text-sm text-gray-500">
+                        {plan.description}
+                      </p>
                     </div>
-                    <div
-                      className={`grid transition-all duration-300 ease-in-out  ${
-                        expandedId === plan.id
-                          ? "grid-rows-[1fr] opacity-100 mt-2"
-                          : "grid-rows-[0fr] opacity-0 mt-0"
-                      }`}
+
+                    {/* Expand / Collapse */}
+                    <button
+                      onClick={() =>
+                        setExpandedId(isExpanded ? null : activityIndex)
+                      }
+                      className="rounded-lg border border-violet-200 px-3 py-2 text-sm text-violet-700 hover:bg-violet-50"
                     >
-                      <div className="overflow-hidden min-h-0">
-                        <div className="p-4  border-t-1 border-gray-200">
-                          <h4 className="text-sm font-semibold text-gray-800">
-                            Recommended alternatives
-                          </h4>
+                      {isExpanded ? "Close" : "Change"}
+                    </button>
+                    <button
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-red-600 transition hover:bg-slate-50"
+                      onClick={() => handleRemoveActivity(activityIndex)}
+                    >
+                      {/* <Trash2 size={18} /> */}
+                      <span>Remove</span>
+                    </button>
+                  </div>
 
-                          <p className="mt-1 text-xs text-gray-500">
-                            Choose an option to replace {plan.placeName}.
-                          </p>
+                  {/* Recommendations Section */}
+                  <div
+                    className={`grid transition-all duration-300 ease-in-out ${
+                      isExpanded
+                        ? "mt-2 grid-rows-[1fr] opacity-100"
+                        : "mt-0 grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="border-t border-gray-200 p-4">
+                        <h4 className="text-sm font-semibold text-gray-800">
+                          Recommended alternatives
+                        </h4>
 
-                          <div className="mt-3 space-y-2">
-                            {plan.recommendations.map((option, index) => (
+                        <p className="mt-1 text-xs text-gray-500">
+                          Choose an option to replace {plan.placeName}.
+                        </p>
+
+                        <div className="mt-3 space-y-2">
+                          {(plan.recommendations ?? []).map(
+                            (option, recommendationIndex) => (
                               <button
-                                key={index}
+                                key={recommendationIndex}
+                                type="button"
                                 onClick={() =>
-                                  handleRecommndationSelection(index)
+                                  handleRecommendationSelection(
+                                    activityIndex,
+                                    recommendationIndex,
+                                  )
                                 }
-                                className={
-                                  `flex w-full items-center gap-3 rounded-lg
-                                  border bg-white p-2 text-left transition`
-                                  // ${
-                                  //   selectedOptions === option.id
-                                  //     ? "border-violet-500 ring-2 ring-violet-100"
-                                  //     : "border-gray-200 hover:border-violet-300"
-                                  // }`
-                                }
+                                className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
+                                  option.isSelected
+                                    ? "border-violet-500 bg-violet-50 ring-2 ring-violet-100"
+                                    : "border-gray-200 bg-white hover:border-violet-300"
+                                }`}
                               >
                                 <img
                                   src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=300"
@@ -154,8 +202,8 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
                                 <div className="min-w-0 flex-1">
                                   <h5 className="text-sm font-medium text-gray-800">
                                     {option.placeName}
-                                    {index - console.log(option)}
                                   </h5>
+
                                   <p className="text-xs text-gray-500">
                                     {option.suggestedTime} ·{" "}
                                     {option.description}
@@ -163,7 +211,7 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
                                 </div>
 
                                 {option.isSelected ? (
-                                  <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-1 rounded-full">
+                                  <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
                                     ✓ Selected
                                   </span>
                                 ) : (
@@ -172,39 +220,22 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
                                   </span>
                                 )}
                               </button>
-                            ))}
-                          </div>
+                            ),
+                          )}
+
+                          {(plan.recommendations ?? []).length === 0 && (
+                            <p className="text-sm text-gray-500">
+                              No recommendations available.
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
                   </div>
-                </>
+                </div>
               );
             })}
           </div>
-
-          {/* Reorder Section */}
-          {/* <div className="rounded-xl bg-violet-50/70 p-4">
-            <h3 className="font-medium text-gray-800">
-              Want to change the order?
-            </h3>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Move activities earlier or later in your schedule.
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                <ArrowUp size={16} />
-                Move Up
-              </button>
-
-              <button className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                <ArrowDown size={16} />
-                Move Down
-              </button>
-            </div>
-          </div> */}
         </div>
 
         {/* Footer */}
@@ -217,7 +248,7 @@ export default function CustomizeDayPlanModal({ activities, isOpen, onClose }) {
           </button>
 
           <button
-            onClick={onClose}
+            onClick={handleSaveChanges}
             className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700"
           >
             Save Changes
